@@ -68,11 +68,11 @@ python watcher/claude_watcher.py
 
 You'll see:
 ```
-🌿 Claude Code Energy Watcher
-   Methodology: Jegham et al. 2025
-🔍 Initial scan... Found 54 messages
-📊 CO2: 124.209 gCO2 · Trees: 0.005705
-🚀 Starting server on http://localhost:3748
+ Claude Code Energy Watcher
+Methodology: Jegham et al. 2025
+Initial scan... Found 54 messages
+CO2: 124.209 gCO2 · Trees: 0.005705
+Starting server on http://localhost:3748
 ```
 
 The widget automatically detects the watcher and switches to `✓ CC EXACT` mode.
