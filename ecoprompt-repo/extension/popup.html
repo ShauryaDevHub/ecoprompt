@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    width: 280px; background: #f0faf5; color: #085041;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-size: 12px;
+  }
+  .header {
+    background: #1D9E75; padding: 14px 16px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .header h1 { color: white; font-size: 16px; font-weight: 700; }
+  .header p  { color: rgba(255,255,255,0.8); font-size: 10px; margin-top:2px; }
+  .badge {
+    margin-left: auto; background: rgba(255,255,255,0.2);
+    color: white; font-size: 9px; padding: 2px 6px;
+    border-radius: 4px; font-weight: 700;
+  }
+  .section { padding: 12px 16px; border-bottom: 1px solid #E1F5EE; }
+  .section-title { font-size: 9px; font-weight: 700; color: #3B6D11;
+    text-transform: uppercase; letter-spacing: .07em; margin-bottom: 8px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .card { background: white; border-radius: 8px; padding: 8px 10px; border: 1px solid #E1F5EE; }
+  .card-lbl { font-size: 9px; color: #3B6D11; }
+  .card-val { font-size: 15px; font-weight: 700; color: #085041; margin-top: 2px; }
+  .actions { padding: 10px 16px; display: flex; gap: 8px; }
+  .btn {
+    flex: 1; padding: 8px; border-radius: 8px;
+    border: 1.5px solid #9FE1CB; background: white;
+    font-size: 11px; font-weight: 600; color: #0F6E56; cursor: pointer;
+  }
+  .btn.primary { background: #1D9E75; color: white; border-color: #1D9E75; }
+  .footer { padding: 8px 16px; font-size: 9px; color: #9FE1CB; line-height: 1.5; }
+</style>
+</head>
+<body>
+<div class="header">
+  <span style="font-size:24px">🌿</span>
+  <div>
+    <h1>EcoPrompt</h1>
+    <p>Real token · Real energy</p>
+  </div>
+  <div class="badge" id="badge">~ EST</div>
+</div>
+
+<div class="section">
+  <div class="section-title">Today's session</div>
+  <div class="grid">
+    <div class="card">
+      <div class="card-lbl">⚡ Energy</div>
+      <div class="card-val" id="wh">—</div>
+    </div>
+    <div class="card">
+      <div class="card-lbl">🔢 Tokens</div>
+      <div class="card-val" id="tok">—</div>
+    </div>
+    <div class="card">
+      <div class="card-lbl">🌫 CO2</div>
+      <div class="card-val" id="co2">—</div>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <div class="section-title">AI Debt</div>
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+    <span style="font-size:11px;color:#085041;">Trees owed (all-time)</span>
+    <span style="font-size:16px;font-weight:700;color:#f87171;" id="trees">0</span>
+  </div>
+  <div style="background:#E1F5EE;border-radius:4px;height:6px;overflow:hidden;">
+    <div id="debt-bar" style="height:100%;background:linear-gradient(90deg,#f87171,#fb923c);border-radius:4px;width:0%;transition:width .5s;"></div>
+  </div>
+  <div style="font-size:9px;color:#3B6D11;margin-top:4px;" id="debt-pct">0% toward next tree</div>
+</div>
+
+<div class="actions">
+  <button class="btn" id="btn-reset">↺ Reset</button>
+  <button class="btn primary" id="btn-claude">Open Claude →</button>
+</div>
+
+<div class="footer">
+  Methodology: Jegham 2025 · Elsworth/Google 2025 · EcoLogits<br>
+  Carbon: 0.287 kgCO2/kWh · PUE: 1.09–1.14 (Anthropic/AWS)<br>
+  Tree: 21,772 mgCO2/yr (Nowak & Crane 2002)
+</div>
+
+<script>
+function fmtWh(wh) {
+  if (!wh) return '0';
+  if (wh < 0.001) return (wh*1000).toFixed(2)+'mWh';
+  return wh.toFixed(3)+'Wh';
+}
+function fmtTok(n) { return n>=1000 ? (n/1000).toFixed(1)+'k' : (n||0)+''; }
+function fmtMg(mg) {
+  if (!mg) return '0';
+  if (mg < 1000) return mg.toFixed(2)+'mg';
+  return (mg/1000).toFixed(3)+'g';
+}
+
+chrome.runtime.sendMessage({ type: 'GET_STATE' }, res => {
+  const s = res?.state;
+  if (!s) return;
+  document.getElementById('wh').textContent    = fmtWh(s.totalWh);
+  document.getElementById('tok').textContent   = fmtTok((s.tokIn||0)+(s.tokOut||0));
+  document.getElementById('co2').textContent   = fmtMg(s.totalMgCO2);
+  const debtPct = s.totalMgCO2 > 0
+    ? Math.min(100, (s.totalMgCO2 % 21772) / 21772 * 100) : 0;
+  document.getElementById('trees').textContent    = s.treesOwed || 0;
+  document.getElementById('debt-bar').style.width = debtPct.toFixed(1)+'%';
+  document.getElementById('debt-pct').textContent = debtPct.toFixed(1)+'% toward next tree';
+
+  const lastLog = s.log?.[s.log.length-1];
+  const waterVal = lastLog ? lastLog.waterMl.toFixed(3)+'mL' : '—';
+});
+
+document.getElementById('btn-reset').onclick = () => {
+  chrome.runtime.sendMessage({ type: 'RESET' }, () => window.close());
+};
+document.getElementById('btn-claude').onclick = () => {
+  chrome.tabs.create({ url: 'https://claude.ai' });
+};
+</script>
+</body>
+</html>
